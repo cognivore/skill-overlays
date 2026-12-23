@@ -39,6 +39,7 @@ nix build --no-link --print-out-paths .#base .#editorial .#default
 | `base` | Original plugin files |
 | `editorial` | New style guide and a voice appendix |
 | `default` | Editorial changes, a replacement review skill, a rule for button labels and a site stack appendix |
+| `handbook` | Shared review edits plus a project-only publishing appendix and checklist |
 
 ## Compose a stack
 
@@ -79,10 +80,43 @@ Building the editorial stack separately still gives the editorial version.
 | `o.appendix "name" ./part.md` | Append two LF bytes and the fragment to `skills/name/SKILL.md`. Supply your own heading. |
 
 Ordinary edits require a file in the preceding layer. A typo or an
-upstream rename fails evaluation. Only `extendTree` can add files and
-its destination directory must already exist.
+upstream rename fails evaluation. Among ordinary layers, only `extendTree`
+can add files and its destination directory must already exist.
 Use `o.plan { src = ./plugin; overlays = layers; }` to inspect
 the ordered source paths for each output file before building.
+
+## Keep a decision local to each project
+
+Put a file named `.no-silver-bullet` containing `1` beside a base
+`SKILL.md`. This reserves the whole skill directory. The base reminder
+survives until the project supplies an exact choice. A shared layer that
+touches any reserved file fails the build, even if it generated exact
+names by expanding a glob.
+
+The project passes its ID and a local TOML file to `build` or `plan`
+alongside the ordinary overlays.
+
+```nix
+project = {
+  id = "docs/handbook";
+  manifest = ./overrides.toml;
+};
+```
+
+```toml
+version = 1
+project = "docs/handbook"
+
+[files]
+"skills/publish-guide/SKILL.md" = { appendix = "print.md" }
+"skills/publish-guide/references/checklist.md" = { add = "checklist.md" }
+```
+
+Run `nix build --no-link --print-out-paths .#handbook` to try
+[the complete example](examples/handbook). Each source is a regular file
+beside the manifest. Use `replace` for a complete file or `append` for
+exact bytes. The [project rules](docs/composing-plugins.md#project-only-skills)
+describe what the library can enforce and what the project must control.
 
 ## Use the output
 

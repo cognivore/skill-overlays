@@ -1,0 +1,6 @@
+version = 1
+project = "docs/handbook"
+
+[files]
+"skills/publish-guide/SKILL.md" = { appendix = "print.md" }
+"skills/publish-guide/references/checklist.md" = { add = "checklist.md" }

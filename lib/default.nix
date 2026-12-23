@@ -86,7 +86,7 @@ let
     in
     builtins.listToAttrs (builtins.concatMap parents (builtins.attrNames files));
 
-  # Only this layer can introduce names. They come from directory entries
+  # Only this ordinary layer can introduce names. They come from directory entries
   # below an existing anchor, never from arbitrary keys returned by a function.
   extendTree = directory: source: { inherit directory source; };
   extension =
@@ -119,17 +119,17 @@ let
     dir: _final: _prev:
     scan "" dir;
   append = target: source: edit target (parts: parts ++ [ source ]);
+  addAppendix =
+    source: parts:
+    parts
+    ++ [
+      (builtins.toFile "paragraph-break" "\n\n")
+      source
+    ];
   appendix =
     skill: source:
     if component skill then
-      edit "skills/${skill}/SKILL.md" (
-        parts:
-        parts
-        ++ [
-          (builtins.toFile "paragraph-break" "\n\n")
-          source
-        ]
-      )
+      edit "skills/${skill}/SKILL.md" (addAppendix source)
     else
       fail "An appendix needs one skill directory name. Use append for a custom layout.";
 
@@ -139,9 +139,19 @@ let
     {
       src,
       overlays ? [ ],
+      project ? null,
     }:
     let
       original = scan "" src;
+      policy = import ./no-silver-bullet.nix {
+        inherit
+          fail
+          requireSource
+          component
+          directories
+          addAppendix
+          ;
+      } { inherit original project; };
       step =
         state: overlay:
         let
@@ -163,7 +173,9 @@ let
               fail "${label} has an unknown shape. Supply a final: prev: overlay or extendTree.";
           check =
             name: parts:
-            if !extending && !(builtins.hasAttr name state.files) then
+            if policy.reserved name then
+              fail "${label} cannot edit ${name}. Only a project manifest can edit tagged skills. The marker belongs to the base."
+            else if !extending && !(builtins.hasAttr name state.files) then
               fail "${label} targets an unknown file ${builtins.toJSON name}. Check the path against the previous layer."
             else if !builtins.isList parts || parts == [ ] then
               fail "${label} needs a nonempty list of source paths for ${name}. Use replace or append."
@@ -185,7 +197,7 @@ let
         index = 0;
         validate = true;
       } overlays;
-      final = result.files;
+      final = result.files // policy.files;
     in
     if !builtins.isList overlays then
       fail "Expected an ordered list of overlays. Use [] for an unchanged plugin."
@@ -197,10 +209,11 @@ let
       pkgs,
       src,
       overlays ? [ ],
+      project ? null,
       name ? "plugin",
     }:
     let
-      files = plan { inherit src overlays; };
+      files = plan { inherit src overlays project; };
       # Use individual store roots, so even input names containing whitespace
       # are safe to pass to concatText. No file contents enter a Nix string.
       snapshot =

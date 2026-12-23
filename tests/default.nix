@@ -8,7 +8,7 @@ let
   bytes = ./files + "/with space.bin";
 in
 {
-  inherit (examples) base editorial;
+  inherit (examples) base editorial handbook;
   site = examples.default;
   expanded = lib.build {
     inherit pkgs;
@@ -19,6 +19,7 @@ in
     ];
   };
   plans = import ./plans.nix { inherit lib pkgs; };
+  protected = import ./projects { inherit lib pkgs; };
   mixed = lib.build {
     inherit pkgs;
     name = "mixed-files";

@@ -25,4 +25,5 @@ in
   base = make "field-guide" [ ];
   editorial = make "field-guide-editorial" editorial;
   default = make "field-guide-site" site;
+  handbook = import ./handbook { inherit pkgs lib; };
 }

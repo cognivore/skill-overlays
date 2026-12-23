@@ -109,6 +109,51 @@ cannot occupy the same path. Choose the narrowest destination you need
 and check the new names in the plan. A misspelt name inside an extension
 is a new file.
 
+## Project-only skills
+
+Some decisions have no useful shared answer. For example, the handbook
+goes to a printer and the website ships through a preview service. A
+shared “edit every skill” layer should never choose how to publish.
+
+The base author places `skills/publish-guide/.no-silver-bullet` beside
+the reminder. The file contains `1` with an optional final LF. The
+planner reads this marker from the original tree before accepting edits.
+It protects the whole directory, including new descendants. A glob that
+has already expanded to exact paths has no extra authority. Direct edits,
+tree copies and custom functions pass through the same check. One
+forbidden edit rejects the whole plan. Remove that target from the shared
+layer to proceed. No layer can install or replace a marker.
+
+Only the top-level build chooses `project.id` and `project.manifest`.
+The manifest is a Nix path to a TOML file. Version 1 accepts exactly
+`version = 1`, a matching `project` string and a `[files]` table.
+Omitting `project` from the build leaves the base reminder intact.
+Each table key names one plugin-relative file in a tagged skill. Each
+value selects exactly one operation and a regular file beside the
+manifest. No patterns, traversal or directory imports are accepted.
+
+| Choice | Effect |
+| --- | --- |
+| `{ replace = "guide.md" }` | Replace one existing file. Include front matter for a skill. |
+| `{ append = "suffix.txt" }` | Append exact bytes to one existing file. |
+| `{ appendix = "print.md" }` | Append two line feeds and the fragment to the subject's `SKILL.md`. |
+| `{ add = "checklist.md" }` | Add one previously absent companion file. |
+
+Use letters and digits from ASCII, dots, underscores and hyphens for file
+components. Separate target components with `/`. A project ID uses the same
+alphabet with an initial letter or digit per component. It can include
+an organisation prefix, for example `docs/handbook`. A project selection
+changes what `final` sees. It never gives ordinary layers write access.
+
+**Trust boundary.** Pin the marked base and an enforcing library revision.
+Keep the ID in the consuming build and review its manifest as project
+source. The comparison catches a manifest copied from a different project.
+It cannot authenticate the person selecting both inputs. A trusted Nix
+author can create files programmatically, change the builder, supply a
+different base or distribute an already composed directory. The protection
+covers writes to marked paths through this planner. It cannot police what
+instructions elsewhere say or what a different loader reads.
+
 ## Use the final version of a dependency
 
 Most layers need only the helpers. A custom layer is a Nix function

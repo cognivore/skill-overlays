@@ -48,10 +48,22 @@ let
     ];
   mixed = outputs.mixed;
   expanded = outputs.expanded;
+  protected = "skills/publish-guide";
+  handbook = outputs.handbook;
 in
 builtins.deepSeq
   [
     (sameTree "base" { })
+    (require (
+      read "${handbook}/${protected}/SKILL.md"
+      == read (original + "/${protected}/SKILL.md") + "\n\n" + read ../examples/handbook/print.md
+      &&
+        read "${handbook}/${protected}/.no-silver-bullet"
+        == read (original + "/${protected}/.no-silver-bullet")
+      && read "${handbook}/${protected}/references/checklist.md" == read ../examples/handbook/checklist.md
+      && read "${handbook}/${review}" == read ../examples/site/files/skills/review-guide/SKILL.md
+      && builtins.length (collect handbook "") == builtins.length (collect original "") + 1
+    ) "The handbook must get its own appendix and checklist alongside the shared review edit.")
     (require (
       read "${expanded}/${review}" == read ./expanded/SKILL.md
       &&
@@ -86,4 +98,4 @@ builtins.deepSeq
       hash "${mixed}/with space.bin" == "a8bf3285e2c06883247ccc859fa41ad965f343ae6579b6b6b127c5d8280c9701"
     ) "Binary append changed a byte or added a separator. Check byte concatenation.")
   ]
-  "Verified four independent plugin trees, file types, new resources, both edit orders and binary data.\n"
+  "Verified independent plugins, project-only files, new resources, both edit orders and binary data.\n"

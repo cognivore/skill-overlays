@@ -1,0 +1,5 @@
+version = 1
+project = "docs/web"
+
+[files]
+"skills/publish-guide/SKILL.md" = { replace = "*.md" }
