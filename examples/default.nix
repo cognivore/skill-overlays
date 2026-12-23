@@ -7,6 +7,7 @@ let
   ];
   site = editorial ++ [
     (lib.replaceTree ./site/files)
+    (lib.append "skills/write-guide/references/style.md" ./site/terminology.md)
     (lib.appendix "write-guide" ./site/stack.md)
   ];
   make =

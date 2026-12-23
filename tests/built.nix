@@ -56,7 +56,7 @@ builtins.deepSeq [
   })
   (sameTree "site" {
     ${writer} = withStack;
-    ${style} = read ../examples/editorial/style.md;
+    ${style} = read ../examples/editorial/style.md + read ../examples/site/terminology.md;
     ${review} = read (../examples/site/files + "/${review}");
   })
   (require (

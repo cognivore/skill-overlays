@@ -12,6 +12,9 @@ The library has no install or activation step. It leaves the source,
 installed plugins, settings, session history and credentials alone. You
 choose which output directory to give a consumer.
 
+For a worked example and custom `final: prev:` layers, see
+[One plugin, several stacks — https://github.com/cognivore/skill-overlays/blob/main/docs/composing-plugins.md](https://github.com/cognivore/skill-overlays/blob/main/docs/composing-plugins.md).
+
 ## Try it
 
 With Nix and flakes enabled, build the sample documentation plugin.
@@ -35,7 +38,7 @@ nix build --no-link --print-out-paths .#base .#editorial .#default
 | --- | --- |
 | `base` | Original plugin files |
 | `editorial` | New style guide and a voice appendix |
-| `default` | Editorial changes, a replacement review skill and a site stack appendix |
+| `default` | Editorial changes, a replacement review skill, a rule for button labels and a site stack appendix |
 
 ## Compose a stack
 
@@ -52,6 +55,7 @@ let
   ];
   site = editorial ++ [
     (o.replaceTree ./examples/site/files)
+    (o.append "skills/write-guide/references/style.md" ./examples/site/terminology.md)
     (o.appendix "write-guide" ./examples/site/stack.md)
   ];
 in
