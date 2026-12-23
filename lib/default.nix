@@ -34,7 +34,7 @@ let
 
   # Never concatenate an overlay-supplied key onto a filesystem path.
   scan =
-    root:
+    under: root:
     let
       walk =
         prefix: dir:
@@ -63,7 +63,48 @@ let
             fail "Cannot package ${key} (${kind}). Use regular files and directories only."
         ) (builtins.attrNames contents);
     in
-    builtins.listToAttrs (walk "" (requireSource "Plugin directory" "directory" root));
+    builtins.listToAttrs (walk under (requireSource "Plugin directory" "directory" root));
+
+  directories =
+    files:
+    let
+      parents =
+        path:
+        let
+          parent = builtins.dirOf path;
+        in
+        if parent == "." || parent == path then
+          [ ]
+        else
+          [
+            {
+              name = parent;
+              value = true;
+            }
+          ]
+          ++ parents parent;
+    in
+    builtins.listToAttrs (builtins.concatMap parents (builtins.attrNames files));
+
+  # Only this layer can introduce names. They come from directory entries
+  # below an existing anchor, never from arbitrary keys returned by a function.
+  extendTree = directory: source: { inherit directory source; };
+  extension =
+    label: previous:
+    { directory, source }:
+    let
+      known = directories previous;
+      incoming = scan (directory + "/") source;
+      collisions = builtins.attrNames (
+        builtins.intersectAttrs known incoming // builtins.intersectAttrs (directories incoming) previous
+      );
+    in
+    if !builtins.isString directory || !(builtins.hasAttr directory known) then
+      fail "${label} needs an existing directory. Select a nonempty directory in the previous layer."
+    else if collisions != [ ] then
+      fail "${label} would use ${builtins.head collisions} as both file and directory. Rename the conflicting entry."
+    else
+      incoming;
 
   edit =
     target: change: _final: prev:
@@ -76,7 +117,7 @@ let
   replace = target: source: edit target (_: [ source ]);
   replaceTree =
     dir: _final: _prev:
-    scan dir;
+    scan "" dir;
   append = target: source: edit target (parts: parts ++ [ source ]);
   appendix =
     skill: source:
@@ -100,21 +141,30 @@ let
       overlays ? [ ],
     }:
     let
-      original = scan src;
+      original = scan "" src;
       step =
         state: overlay:
         let
           index = state.index + 1;
           label = "Layer ${toString index}";
+          extending =
+            builtins.isAttrs overlay
+            &&
+              builtins.attrNames overlay == [
+                "directory"
+                "source"
+              ];
           edits =
-            if builtins.isFunction overlay then
+            if extending then
+              extension label state.files overlay
+            else if builtins.isFunction overlay then
               overlay final state.files
             else
-              fail "${label} is not a function. Supply a final: prev: overlay.";
+              fail "${label} has an unknown shape. Supply a final: prev: overlay or extendTree.";
           check =
             name: parts:
-            if !(builtins.hasAttr name original) then
-              fail "${label} targets an unknown file ${builtins.toJSON name}. Check the path against the base plugin."
+            if !extending && !(builtins.hasAttr name state.files) then
+              fail "${label} targets an unknown file ${builtins.toJSON name}. Check the path against the previous layer."
             else if !builtins.isList parts || parts == [ ] then
               fail "${label} needs a nonempty list of source paths for ${name}. Use replace or append."
             else
@@ -191,6 +241,7 @@ in
     plan
     replace
     replaceTree
+    extendTree
     append
     appendix
     ;

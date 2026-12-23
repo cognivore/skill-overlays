@@ -74,11 +74,14 @@ Building the editorial stack separately still gives the editorial version.
 | --- | --- |
 | `o.replace "path" ./file` | Swap the entire file at that path. |
 | `o.replaceTree ./files` | Swap all matching files using their paths relative to `./files`. |
+| `o.extendTree "skills/name" ./bundle` | Merge files under an existing directory. Swap matching files and bring in new resources. |
 | `o.append "path" ./fragment` | Append the exact bytes, with no separator or newline conversion. |
 | `o.appendix "name" ./part.md` | Append two LF bytes and the fragment to `skills/name/SKILL.md`. Supply your own heading. |
 
-All targets must exist in the base. A typo or an upstream rename fails
-evaluation. Use `o.plan { src = ./plugin; overlays = layers; }` to inspect
+Ordinary edits require a file in the preceding layer. A typo or an
+upstream rename fails evaluation. Only `extendTree` can add files and
+its destination directory must already exist.
+Use `o.plan { src = ./plugin; overlays = layers; }` to inspect
 the ordered source paths for each output file before building.
 
 ## Use the output

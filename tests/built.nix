@@ -47,32 +47,43 @@ let
       ) keys)
     ];
   mixed = outputs.mixed;
+  expanded = outputs.expanded;
 in
-builtins.deepSeq [
-  (sameTree "base" { })
-  (sameTree "editorial" {
-    ${writer} = withVoice;
-    ${style} = read ../examples/editorial/style.md;
-  })
-  (sameTree "site" {
-    ${writer} = withStack;
-    ${style} = read ../examples/editorial/style.md + read ../examples/site/terminology.md;
-    ${review} = read (../examples/site/files + "/${review}");
-  })
-  (require (
-    collect mixed "" == collect ./files ""
-  ) "The byte tests changed the set of regular files.")
-  (require (
-    read "${mixed}/.plugin/metadata" == "rightright"
-  ) "Append after replace must start with the replacement.")
-  (require (
-    hash "${mixed}/notes" == hash (./files + "/with space.bin")
-  ) "Replace after append must discard the earlier contents.")
-  (require (
-    read "${mixed}/empty" == "right"
-  ) "Appending to an empty file must write only the supplied bytes.")
-  # SHA-256 of the bytes 'left', NUL, 'right'. Nix strings cannot represent NUL.
-  (require (
-    hash "${mixed}/with space.bin" == "a8bf3285e2c06883247ccc859fa41ad965f343ae6579b6b6b127c5d8280c9701"
-  ) "Binary append changed a byte or added a separator. Check byte concatenation.")
-] "Verified three independent plugin trees, file types, both edit orders and binary data.\n"
+builtins.deepSeq
+  [
+    (sameTree "base" { })
+    (require (
+      read "${expanded}/${review}" == read ./expanded/SKILL.md
+      &&
+        read "${expanded}/skills/review-guide/references/print.md"
+        == read ./expanded/references/print.md + "right"
+      && read "${expanded}/${writer}" == read (original + "/${writer}")
+      && builtins.length (collect expanded "") == builtins.length (collect original "") + 1
+    ) "An extension must replace the selected skill, include its resources and preserve siblings.")
+    (sameTree "editorial" {
+      ${writer} = withVoice;
+      ${style} = read ../examples/editorial/style.md;
+    })
+    (sameTree "site" {
+      ${writer} = withStack;
+      ${style} = read ../examples/editorial/style.md + read ../examples/site/terminology.md;
+      ${review} = read (../examples/site/files + "/${review}");
+    })
+    (require (
+      collect mixed "" == collect ./files ""
+    ) "The byte tests changed the set of regular files.")
+    (require (
+      read "${mixed}/.plugin/metadata" == "rightright"
+    ) "Append after replace must start with the replacement.")
+    (require (
+      hash "${mixed}/notes" == hash (./files + "/with space.bin")
+    ) "Replace after append must discard the earlier contents.")
+    (require (
+      read "${mixed}/empty" == "right"
+    ) "Appending to an empty file must write only the supplied bytes.")
+    # SHA-256 of the bytes 'left', NUL, 'right'. Nix strings cannot represent NUL.
+    (require (
+      hash "${mixed}/with space.bin" == "a8bf3285e2c06883247ccc859fa41ad965f343ae6579b6b6b127c5d8280c9701"
+    ) "Binary append changed a byte or added a separator. Check byte concatenation.")
+  ]
+  "Verified four independent plugin trees, file types, new resources, both edit orders and binary data.\n"

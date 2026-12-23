@@ -65,6 +65,16 @@ let
     missingSkill = [ (lib.appendix "absent" voice) ];
     nestedSkill = [ (lib.appendix "../write-guide" voice) ];
     unknownTreeEntry = [ (lib.replaceTree ./files) ];
+    missingAnchor = [ (lib.extendTree "skills/typo" ./expanded) ];
+    escapeAnchor = [ (lib.extendTree "skills/../skills" ./expanded) ];
+    fileAnchor = [ (lib.extendTree target ./expanded) ];
+    linkedTree = [ (lib.extendTree "skills" ./linked) ];
+    directoryOverFile = [ (lib.extendTree "skills/write-guide" ./conflicts/directory) ];
+    fileOverDirectory = [ (lib.extendTree "skills/write-guide" ./conflicts/file) ];
+    addedTooLate = [
+      (lib.append "skills/review-guide/references/print.md" voice)
+      (lib.extendTree "skills/review-guide" ./expanded)
+    ];
     missingSource = [ (lib.replace target ./absent) ];
     directory = [ (lib.append target src) ];
     linkedFile = [ (lib.append target ./linked/link) ];

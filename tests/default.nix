@@ -10,6 +10,14 @@ in
 {
   inherit (examples) base editorial;
   site = examples.default;
+  expanded = lib.build {
+    inherit pkgs;
+    src = ../examples/plugin;
+    overlays = [
+      (lib.extendTree "skills/review-guide" ./expanded)
+      (lib.append "skills/review-guide/references/print.md" extra)
+    ];
+  };
   plans = import ./plans.nix { inherit lib pkgs; };
   mixed = lib.build {
     inherit pkgs;

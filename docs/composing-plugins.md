@@ -83,14 +83,35 @@ You can ask for one file's plan directly from the repository root.
 nix eval --json --file examples/inspect.nix
 ```
 
-Every key must name a regular file in the base tree. This lets a rename
+Ordinary edits require a regular file in the preceding layer. This lets a rename
 surface at evaluation time, even if a later layer would overwrite the edit.
 An upstream change that keeps the same name still deserves review. A full
 swap hides new upstream contents, while an appendix keeps them.
 
+## Bring a skill's companion files
+
+A replacement skill may need references that the original never had.
+Use an explicit directory extension to include those files. In this example
+the new review skill links to a print checklist. The next layer can append
+to that checklist like any other file.
+
+```nix
+[
+  (o.extendTree "skills/review-guide" ./tests/expanded)
+  (o.append "skills/review-guide/references/print.md" ./tests/suffix.txt)
+]
+```
+
+The destination must already contain a file somewhere below it. The
+directory supplies the incoming names. Matching files are replaced, new
+ones are added, and any omitted files survive. A file and a directory
+cannot occupy the same path. Choose the narrowest destination you need
+and check the new names in the plan. A misspelt name inside an extension
+is a new file.
+
 ## Use the final version of a dependency
 
-Most layers need only the four helpers. A custom layer is a Nix function
+Most layers need only the helpers. A custom layer is a Nix function
 of `final` and `prev` that returns the file entries it wants to change.
 Here the reviewer includes the style guide as an appendix. A later layer
 can still select which style guide it sees.
